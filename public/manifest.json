@@ -1,12 +1,15 @@
 {
-    "name": "ChatTree",
-    "description": "Visualize ChatGPT and Claude.ai conversations as interactive trees",
-    "version": "1.1.3",
+    "name": "Claude Branch Map",
+    "description": "See every branch of a claude.ai conversation as a map, with short AI notes per branch.",
+    "version": "0.1.0",
     "manifest_version": 3,
     "icons": {
         "16": "logo16.png",
         "48": "logo48.png",
         "128": "logo128.png"
+    },
+    "action": {
+        "default_title": "Claude Branch Map"
     },
     "side_panel": {
         "default_path": "index.html"
@@ -24,14 +27,14 @@
         "sidePanel"
     ],
     "host_permissions": [
-        "https://chatgpt.com/backend-api/*",
-        "https://claude.ai/api/organizations/*"
+        "https://claude.ai/api/organizations/*",
+        "https://api.anthropic.com/*"
     ],
     "content_security_policy": {
         "extension_pages": "script-src 'self'; object-src 'self';"
     },
     "web_accessible_resources": [{
         "resources": ["logo16.png", "logo48.png", "logo128.png"],
-        "matches": ["https://chatgpt.com/*", "https://claude.ai/*"]
+        "matches": ["https://claude.ai/*"]
     }]
 }

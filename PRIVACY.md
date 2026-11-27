@@ -1,21 +1,7 @@
-# Privacy Policy for ChatTree
+# Privacy – Claude Branch Map
 
-## Data Collection
-- This extension only processes ChatGPT conversation data locally
-- No data is sent to external servers
-- All data remains in your browser
-
-## Permissions Usage
-- storage: Store headers in session
-- tabs: Access current ChatGPT tab
-- webRequest: Monitor ChatGPT API requests
-- scripting: Inject visualization code
-- activeTab: Access current tab data
-
-## Data Security
-- All processing happens locally in your browser
-- No analytics or tracking
-- No data sharing with third parties
-
-## Contact
-For privacy concerns, please open an issue on our GitHub repository. 
+- The extension reads the conversation that is open on claude.ai, using your existing claude.ai session.
+- Branch notes, colours and AI notes are stored locally in your browser (`chrome.storage.local`).
+- Only when you request an AI note, the text of that branch plus a little context is sent to the
+  Anthropic API (`api.anthropic.com`) with your own API key.
+- No other servers, no analytics, no tracking. No login headers or tokens are read.
