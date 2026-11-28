@@ -189,6 +189,12 @@ export interface ContextMenuProps {
     onNodeClick: (messageId: string) => any[]; // Function to handle node clicks
     onRefresh: () => void; // Function to refresh something
     refreshNodes: () => void; // Function to refresh nodes
+    // --- claude-branch-map ---
+    isBranchStart?: boolean;
+    branchMeta?: BranchMeta;
+    branchIndex?: number;
+    onOpenBranch?: (nodeId: string) => void;
+    onJump?: (nodeId: string) => void; // switch claude.ai to this message (reports errors)
 }
 
 export type ConversationProvider = 'openai' | 'claude';
@@ -231,22 +237,40 @@ export interface ClaudeNode extends BaseNode {
     data: ClaudeNodeData;
 }
 
-// Update OpenAIEdge to extend BaseEdge
-export interface OpenAIEdge extends BaseEdge {}
-
-// New ClaudeEdge interface
-export interface ClaudeEdge extends BaseEdge {}
+// Claude edges carry no extra fields (OpenAIEdge is declared above)
+export type ClaudeEdge = BaseEdge;
 
 export interface ClaudeNodeData {
   label: string;  // Required by BaseNode
   text: string;
   role: string;
   hidden?: boolean;
-  timestamp?: number;
+  previouslyVisited?: boolean;
+  timestamp?: number; // milliseconds
   id?: string;
   contentType?: string;
   model_slug?: string;
+  // --- claude-branch-map ---
+  isBranchStart?: boolean;   // first message after an edit / retry
+  branchIndex?: number;      // 1-based position among its siblings
+  branchCount?: number;      // number of siblings at this fork
+  segmentEndId?: string;     // last node before the next fork (or the leaf)
+  branchMeta?: BranchMeta;   // note, colour and AI summary from storage
+  branchStale?: boolean;     // branch grew since the AI summary was written
+  summarizing?: boolean;
+  isCurrent?: boolean;       // last message of the branch open in claude.ai
 }
+
+// Stored per branch start node in chrome.storage.local
+export interface BranchMeta {
+  note?: string;
+  color?: string;
+  aiSummary?: string;
+  aiSegmentEnd?: string;
+  aiUpdatedAt?: number;
+}
+
+export type BranchMetaMap = Record<string, BranchMeta>;
 
 export interface ClaudeMenuState {
   messageId: string;
@@ -258,4 +282,7 @@ export interface ClaudeMenuState {
   right: number | false;
   bottom: number | false;
   hidden?: boolean;
+  isBranchStart?: boolean;
+  branchMeta?: BranchMeta;
+  branchIndex?: number;
 }
