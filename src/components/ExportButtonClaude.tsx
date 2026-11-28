@@ -1,6 +1,27 @@
 import { ClaudeNode, ClaudeContentBlock } from '../types/interfaces';
 import { useState } from 'react';
 import { ExportModal } from './ExportModal';
+import { DownloadIcon } from './icons';
+
+const escapeXml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+const safeName = (name?: string) =>
+  (name || 'claude-conversation').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 100);
+
+// "]]>" inside a message would end the CDATA section early
+const cdata = (value: string) => `<![CDATA[${value.split(']]>').join(']]]]><![CDATA[>')}]]>`;
+
+const branchLine = (node: ClaudeNode) => {
+  if (!node.data?.isBranchStart) return '';
+  const label = node.data.branchMeta?.note || node.data.branchMeta?.aiSummary;
+  return `Branch ${node.data.branchIndex}/${node.data.branchCount}${label ? `: ${label}` : ''}`;
+};
 
 interface ExportButtonClaudeProps {
   nodes: ClaudeNode[];
@@ -22,7 +43,7 @@ export const ExportButtonClaude = ({ nodes, conversationData, className }: Expor
   
   const handleExport = (format: 'markdown' | 'xml' | 'obsidian') => {
     const visibleNodes = nodes
-      .filter(node => !node.data?.hidden)
+      .filter(node => node.id !== 'root' && !node.data?.hidden)
       .sort((a, b) => (a.data?.timestamp || 0) - (b.data?.timestamp || 0));
 
     let content: string;
@@ -34,19 +55,22 @@ export const ExportButtonClaude = ({ nodes, conversationData, className }: Expor
       content += `Created on ${new Date(conversationData.created_at).toLocaleString()}\n\n---\n\n`;
 
       visibleNodes.forEach(node => {
-        const role = node.data?.role === 'human' ? 'You' : 'Assistant';
+        const role = node.data?.role === 'human' ? 'You' : 'Claude';
         const messageContent = processMessageContent(node.message?.content || []);
-        const timestamp = node.data?.timestamp ? new Date(node.data.timestamp * 1000).toLocaleString() : '';
+        const timestamp = node.data?.timestamp ? new Date(node.data.timestamp).toLocaleString() : '';
         const model = node.data?.model_slug ? ` (${node.data.model_slug})` : '';
 
-        content += `## ${role}${model}\n\n${messageContent}\n\n`;
+        const branch = branchLine(node);
+        content += `## ${role}${model}\n\n`;
+        if (branch) content += `> ${branch}\n\n`;
+        content += `${messageContent}\n\n`;
         if (timestamp) {
           content += `*${timestamp}*\n\n`;
         }
         content += '---\n\n';
       });
 
-      filename = `${conversationData.name || 'claude-conversation'}.md`;
+      filename = `${safeName(conversationData.name)}.md`;
       mimeType = 'text/markdown';
     } else if (format === 'obsidian') {
       content = `# ${conversationData.name || 'Claude Conversation'}\n\n`;
@@ -54,9 +78,9 @@ export const ExportButtonClaude = ({ nodes, conversationData, className }: Expor
       content += `>Created on ${new Date(conversationData.created_at).toLocaleString()}\n\n`;
 
       visibleNodes.forEach(node => {
-        const role = node.data?.role === 'human' ? 'You' : 'Assistant';
+        const role = node.data?.role === 'human' ? 'You' : 'Claude';
         const messageContent = processMessageContent(node.message?.content || []);
-        const timestamp = node.data?.timestamp ? new Date(node.data.timestamp * 1000).toLocaleString() : '';
+        const timestamp = node.data?.timestamp ? new Date(node.data.timestamp).toLocaleString() : '';
         const model = node.data?.model_slug ? ` using ${node.data.model_slug}` : '';
 
         if (role === 'You') {
@@ -73,26 +97,27 @@ export const ExportButtonClaude = ({ nodes, conversationData, className }: Expor
         }
       });
 
-      filename = `${conversationData.name || 'claude-conversation'}_obsidian.md`;
+      filename = `${safeName(conversationData.name)}_obsidian.md`;
       mimeType = 'text/markdown';
     } else {
       // XML format
       content = `<?xml version="1.0" encoding="UTF-8"?>\n`;
-      content += `<conversation title="${conversationData.name || 'Claude Conversation'}" created="${new Date(conversationData.created_at).toISOString()}">\n`;
+      content += `<conversation title="${escapeXml(conversationData.name || 'Claude Conversation')}" created="${new Date(conversationData.created_at).toISOString()}">\n`;
 
       visibleNodes.forEach(node => {
-        const role = node.data?.role === 'human' ? 'You' : 'Assistant';
+        const role = node.data?.role === 'human' ? 'You' : 'Claude';
         const messageContent = processMessageContent(node.message?.content || []);
-        const timestamp = node.data?.timestamp ? new Date(node.data.timestamp * 1000).toISOString() : '';
+        const timestamp = node.data?.timestamp ? new Date(node.data.timestamp).toISOString() : '';
         const model = node.data?.model_slug || '';
 
-        content += `  <message role="${role}" model="${model}" timestamp="${timestamp}">\n`;
-        content += `    <content><![CDATA[${messageContent}]]></content>\n`;
+        const branch = branchLine(node);
+        content += `  <message role="${escapeXml(role)}" model="${escapeXml(model)}" timestamp="${escapeXml(timestamp)}"${branch ? ` branch="${escapeXml(branch)}"` : ''}>\n`;
+        content += `    <content>${cdata(messageContent)}</content>\n`;
         content += `  </message>\n`;
       });
 
       content += `</conversation>`;
-      filename = `${conversationData.name || 'claude-conversation'}.xml`;
+      filename = `${safeName(conversationData.name)}.xml`;
       mimeType = 'application/xml';
     }
 
@@ -114,17 +139,15 @@ export const ExportButtonClaude = ({ nodes, conversationData, className }: Expor
       <button
         onClick={() => setShowModal(true)}
         className={className || "p-2.5 hover:bg-gray-50 transition-colors group"}
-        title="Export conversation"
+        title="Export" aria-label="Export"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600 group-hover:text-gray-800" viewBox="0 0 20 20" fill="currentColor">
-          <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-        </svg>
+        <DownloadIcon />
       </button>
       {showModal && (
         <ExportModal
           onClose={() => setShowModal(false)}
           onExport={handleExport}
-          visibleNodesCount={nodes.filter(node => !node.data?.hidden).length}
+          visibleNodesCount={nodes.filter(node => node.id !== 'root' && !node.data?.hidden).length}
         />
       )}
     </>

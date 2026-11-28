@@ -9,11 +9,11 @@ interface CopyModalProps {
   provider?: 'openai' | 'claude';
 }
 
-export const CopyModal = ({ onClose, onCopy, nodes, onNodeClick, provider = 'openai' }: CopyModalProps) => {
+export const CopyModal = ({ onClose, onCopy, nodes, onNodeClick }: CopyModalProps) => {
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [showCopied, setShowCopied] = useState(false);
 
-  const visibleNodes = nodes.filter(node => !node.data?.hidden);
+  const visibleNodes = nodes.filter(node => node.id !== 'root' && !node.data?.hidden);
 
   const handleNodeToggle = (nodeId: string) => {
     setSelectedNodeIds(prev => {
@@ -43,10 +43,7 @@ export const CopyModal = ({ onClose, onCopy, nodes, onNodeClick, provider = 'ope
     e.preventDefault();
     if (onNodeClick) {
       try {
-        await chrome.runtime.sendMessage({ 
-          action: provider === 'openai' ? "goToTarget" : "goToTargetClaude", 
-          targetId: provider === 'openai' ? node.id : node.data?.label
-        });
+        await chrome.runtime.sendMessage({ action: 'goToTargetClaude', messageId: node.id });
       } catch (error) {
         console.error('Error navigating to target:', error);
       }
@@ -92,10 +89,10 @@ export const CopyModal = ({ onClose, onCopy, nodes, onNodeClick, provider = 'ope
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-900">
-                  {node.data?.role === 'user' ? 'You' : 'Assistant'}
+                  {node.data?.role === 'human' || node.data?.role === 'user' ? 'You' : 'Claude'}
                 </span>
                 <span className="text-xs text-gray-500">
-                  {node.data?.timestamp ? new Date(node.data.timestamp * 1000).toLocaleString() : ''}
+                  {node.data?.timestamp ? new Date(node.data.timestamp).toLocaleString() : ''}
                 </span>
               </div>
               <div className="mt-1 text-sm text-gray-700 line-clamp-2">
