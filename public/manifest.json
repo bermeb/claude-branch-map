@@ -11,8 +11,11 @@
     "action": {
         "default_title": "Claude Branch Map"
     },
-    "side_panel": {
-        "default_path": "index.html"
+    "commands": {
+        "open-branch-map": {
+            "suggested_key": { "default": "Alt+Shift+B" },
+            "description": "Open the branch map on a claude.ai tab"
+        }
     },
     "background": {
         "service_worker": "background.js",
@@ -23,11 +26,10 @@
         "tabs",
         "webRequest",
         "scripting",
-        "activeTab",
         "sidePanel"
     ],
     "host_permissions": [
-        "https://claude.ai/api/organizations/*",
+        "https://claude.ai/*",
         "https://api.anthropic.com/*"
     ],
     "content_security_policy": {
