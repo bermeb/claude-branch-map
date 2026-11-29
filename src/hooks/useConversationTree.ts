@@ -1,12 +1,11 @@
 import { useState, useRef } from 'react';
-import { OpenAIConversationData, ClaudeConversation, ConversationProvider} from '../types/interfaces';
+import { ClaudeConversation } from '../types/interfaces';
 import { useNodesState, useEdgesState } from '@xyflow/react';
 
 export function useConversationTree() {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
-  const [conversationData, setConversationData] = useState<OpenAIConversationData | ClaudeConversation | null>(null);
-  const [provider, setProvider] = useState<ConversationProvider>('openai');
+  const [conversationData, setConversationData] = useState<ClaudeConversation | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [menu, setMenu] = useState<any>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -19,8 +18,6 @@ export function useConversationTree() {
     setEdges,
     conversationData,
     setConversationData,
-    provider,
-    setProvider,
     isLoading,
     setIsLoading,
     menu,
@@ -30,4 +27,4 @@ export function useConversationTree() {
     onNodesChange,
     onEdgesChange
   };
-} 
+}
