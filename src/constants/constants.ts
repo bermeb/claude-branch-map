@@ -1,2 +1,2 @@
-export const nodeWidth = 300;
-export const nodeHeight = 120;
+export const nodeWidth = 260;
+export const nodeHeight = 112;
