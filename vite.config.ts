@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __ANTHROPIC_API_KEY__: JSON.stringify(env.ANTHROPIC_API_KEY || ''),
       __ANTHROPIC_MODEL__: JSON.stringify(env.ANTHROPIC_MODEL || 'claude-haiku-5-5'),
-      __SUMMARY_LANGUAGE__: JSON.stringify(env.SUMMARY_LANGUAGE || 'Deutsch'),
+      __SUMMARY_LANGUAGE__: JSON.stringify(env.SUMMARY_LANGUAGE || 'English'),
       __SUMMARY_LANGUAGE_FROM_CHAT__: JSON.stringify(
         (env.SUMMARY_LANGUAGE_FROM_CHAT || '').trim().toLowerCase() !== 'false'
       ),
